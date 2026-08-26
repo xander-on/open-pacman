@@ -202,6 +202,20 @@ function draw( ctx, game, frame ) {
     drawGhost( ctx, g, color );
   } );
   drawHUD( ctx, game, W );
+
+  // Flyout de puntos al comer fantasma.
+  if ( game.ghostEatFlyout && game.ghostEatFlyout.timer > 0 ) {
+    const f = game.ghostEatFlyout;
+    const { cx, cy } = cellCenter( f.x, f.y );
+    const alpha = Math.min( 1, f.timer / 20 );
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#0ff';
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText( '' + f.score, cx, cy - 10 + ( 60 - f.timer ) * 0.3 );
+    ctx.globalAlpha = 1;
+  }
 }
 
 window.draw = draw;

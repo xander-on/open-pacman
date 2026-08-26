@@ -386,6 +386,11 @@ function update( game ) {
     }
   }
 
+  // Decrementar timer del flyout de puntos.
+  if ( game.ghostEatFlyout && game.ghostEatFlyout.timer > 0 ) {
+    game.ghostEatFlyout.timer--;
+  }
+
   if ( game.dotsRemaining <= 0 ) game.state = 'won';
 }
 
