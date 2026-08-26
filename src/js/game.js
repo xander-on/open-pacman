@@ -12,6 +12,8 @@ const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
 const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
 const GHOST_SPEED = 0.1;    // 1/10 celda/frame
+const GHOST_RELEASE_FIRST = 30;    // ~0.5s para el primer fantasma
+const GHOST_RELEASE_INTERVAL = 72; // ~1.2s entre cada fantasma
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
@@ -28,6 +30,8 @@ function createGame() {
     score: 0,
     lives: 3,
     dotsRemaining: dots,
+    ghostsReleased: 0,
+    ghostReleaseTimer: 0,
     grid,
     pacman: {
       x: PACMAN_START.x,
@@ -208,7 +212,7 @@ function decideGhost( game, g ) {
   }
 }
 
-function moveGhost( game, g ) {
+function moveGhost( game, g, idx ) {
   const grid = game.grid;
   const width = grid[ 0 ].length;
 
@@ -217,6 +221,13 @@ function moveGhost( game, g ) {
     g.y = Math.round( g.y );
     decideGhost( game, g );
     if ( !canMove( grid, g.x, g.y, g.dir, 'ghost' ) ) return;
+    // Fantasmas no liberados no pueden cruzar la puerta del pen.
+    if ( idx >= game.ghostsReleased ) {
+      const d = DIRS[ g.dir ];
+      const nx = g.x + d.x;
+      const ny = g.y + d.y;
+      if ( ny === 12 && ( nx === 13 || nx === 14 ) ) return;
+    }
   }
 
   const d = DIRS[ g.dir ];
@@ -231,6 +242,8 @@ function resetPositions( game ) {
   p.y = PACMAN_START.y;
   p.dir = 'left';
   p.nextDir = null;
+  game.ghostsReleased = 0;
+  game.ghostReleaseTimer = 0;
   game.ghosts.forEach( ( g, i ) => {
     g.x = GHOST_STARTS[ i ].x;
     g.y = GHOST_STARTS[ i ].y;
@@ -243,11 +256,23 @@ function collides( a, b ) {
 }
 
 function update( game ) {
-  movePacman( game );
-  game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
+  // Release escalonado de fantasmas del pen.
+  if ( game.ghostsReleased < 4 ) {
+    game.ghostReleaseTimer++;
+    const threshold = game.ghostsReleased === 0
+      ? GHOST_RELEASE_FIRST
+      : GHOST_RELEASE_INTERVAL;
+    if ( game.ghostReleaseTimer >= threshold ) {
+      game.ghostsReleased++;
+      game.ghostReleaseTimer = 0;
+    }
+  }
 
-  for ( const g of game.ghosts ) {
-    if ( collides( game.pacman, g ) ) {
+  movePacman( game );
+  game.ghosts.forEach( ( g, i ) => moveGhost( game, g, i ) );
+
+  for ( const [ i, g ] of game.ghosts.entries() ) {
+    if ( i < game.ghostsReleased && collides( game.pacman, g ) ) {
       game.lives--;
       if ( game.lives <= 0 ) {
         game.state = 'lost';
