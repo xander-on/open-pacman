@@ -1,6 +1,6 @@
 # SPEC 02 — Escape de fantasmas del pen
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-08-26
 > **Objective:** Los fantasmas arrancan dentro del pen y salen uno a uno mediante un release escalonado con intervalos de ~1-2s, usando un camino abierto en el laberinto.
@@ -49,16 +49,16 @@ No se introducen nuevas estructuras de datos. Se reutiliza el array `game.ghosts
 
 ## Acceptance criteria
 
-- [ ] El juego carga sin errores en consola.
-- [ ] Se ve una abertura en el techo del pen (fila 12, columnas 13-14).
-- [ ] Los 4 fantasmas arrancan dentro del pen.
-- [ ] El primer fantasma sale del pen después de ~0.5s.
-- [ ] Los siguientes fantasmas salen con intervalos de ~1-2s.
-- [ ] Los fantasmas dentro del pen se mueven (dan vueltas) pero no salen hasta su turno.
-- [ ] Pac-Man no puede comer fantasmas dentro del pen (invulnerables).
-- [ ] Pac-Man sí puede comer fantasmas una vez que salieron del pen.
-- [ ] Al perder una vida, todos los fantasmas regresan al pen y el ciclo de release reinicia.
-- [ ] Ningún fantasma se atasca al salir del pen.
+- [x] El juego carga sin errores en consola.
+- [x] Se ve una abertura en el techo del pen (fila 12, columnas 13-14).
+- [x] Los 4 fantasmas arrancan dentro del pen.
+- [x] El primer fantasma sale del pen después de ~0.5s.
+- [x] Los siguientes fantasmas salen con intervalos de ~1-2s.
+- [x] Los fantasmas dentro del pen se mueven (dan vueltas) pero no salen hasta su turno.
+- [x] Pac-Man no puede comer fantasmas dentro del pen (invulnerables).
+- [x] Pac-Man sí puede comer fantasmas una vez que salieron del pen.
+- [x] Al perder una vida, todos los fantasmas regresan al pen y el ciclo de release reinicia.
+- [x] Ningún fantasma se atasca al salir del pen.
 
 ## Decisions
 
