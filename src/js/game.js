@@ -120,7 +120,7 @@ function decideGhost( game, g ) {
   // Sin salida (callejon): permitir el giro de 180.
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
 
-  if ( g.kind === 'hunter' ) {
+  if ( g.kind === 'blinky' ) {
     const px = Math.round( p.x );
     const py = Math.round( p.y );
     let best = choices[ 0 ];
@@ -136,6 +136,73 @@ function decideGhost( game, g ) {
       }
     }
     g.dir = best;
+  } else if ( g.kind === 'pinky' ) {
+    const px = Math.round( p.x );
+    const py = Math.round( p.y );
+    const d = DIRS[ p.dir ];
+    let tx = px + d.x * 4;
+    let ty = py + d.y * 4;
+    // Bug classico: cuando Pac-Man mira arriba, tambien se desplaza -4 en x.
+    if ( p.dir === 'up' ) tx -= 4;
+    let best = choices[ 0 ];
+    let bestDist = Infinity;
+    for ( const dir of choices ) {
+      const dd = DIRS[ dir ];
+      const nx = g.x + dd.x;
+      const ny = g.y + dd.y;
+      const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
+      if ( dist < bestDist ) {
+        bestDist = dist;
+        best = dir;
+      }
+    }
+    g.dir = best;
+  } else if ( g.kind === 'inky' ) {
+    const blinky = game.ghosts[ 0 ];
+    const px = Math.round( p.x );
+    const py = Math.round( p.y );
+    const d = DIRS[ p.dir ];
+    let ax = px + d.x * 2;
+    let ay = py + d.y * 2;
+    if ( p.dir === 'up' ) ax -= 4;
+    // Duplicar la distancia desde Blinky hasta el punto intermedio.
+    const tx = ax + ( ax - Math.round( blinky.x ) );
+    const ty = ay + ( ay - Math.round( blinky.y ) );
+    let best = choices[ 0 ];
+    let bestDist = Infinity;
+    for ( const dir of choices ) {
+      const dd = DIRS[ dir ];
+      const nx = g.x + dd.x;
+      const ny = g.y + dd.y;
+      const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
+      if ( dist < bestDist ) {
+        bestDist = dist;
+        best = dir;
+      }
+    }
+    g.dir = best;
+  } else if ( g.kind === 'clyde' ) {
+    const px = Math.round( p.x );
+    const py = Math.round( p.y );
+    const dist = Math.abs( g.x - px ) + Math.abs( g.y - py );
+    if ( dist > 8 ) {
+      // Perseguir: mismo targeting que Blinky.
+      let best = choices[ 0 ];
+      let bestDist = Infinity;
+      for ( const dir of choices ) {
+        const dd = DIRS[ dir ];
+        const nx = g.x + dd.x;
+        const ny = g.y + dd.y;
+        const d = Math.abs( nx - px ) + Math.abs( ny - py );
+        if ( d < bestDist ) {
+          bestDist = d;
+          best = dir;
+        }
+      }
+      g.dir = best;
+    } else {
+      g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
+    }
   } else {
     g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
   }
