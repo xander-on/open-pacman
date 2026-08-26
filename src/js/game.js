@@ -155,6 +155,12 @@ function decideGhost( game, g ) {
   // Sin salida (callejon): permitir el giro de 180.
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
 
+  // Fantasmas frightened eligen direccion aleatoria.
+  if ( g.frightened ) {
+    g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
+    return;
+  }
+
   if ( g.kind === 'blinky' ) {
     const px = Math.round( p.x );
     const py = Math.round( p.y );
@@ -246,6 +252,15 @@ function decideGhost( game, g ) {
 function moveGhost( game, g, idx ) {
   const grid = game.grid;
   const width = grid[ 0 ].length;
+
+  // Seleccionar velocidad segun estado del fantasma.
+  if ( g.eaten ) {
+    g.speed = FRIGHTENED_RESTORE_SPEED;
+  } else if ( g.frightened ) {
+    g.speed = FRIGHTENED_SPEED;
+  } else {
+    g.speed = GHOST_SPEED;
+  }
 
   if ( aligned( g.x ) && aligned( g.y ) ) {
     g.x = Math.round( g.x );
