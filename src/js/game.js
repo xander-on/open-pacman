@@ -269,8 +269,8 @@ function update( game ) {
   movePacman( game );
   game.ghosts.forEach( ( g, i ) => moveGhost( game, g, i ) );
 
-  for ( const g of game.ghosts ) {
-    if ( collides( game.pacman, g ) ) {
+  for ( const [ i, g ] of game.ghosts.entries() ) {
+    if ( i < game.ghostsReleased && collides( game.pacman, g ) ) {
       game.lives--;
       if ( game.lives <= 0 ) {
         game.state = 'lost';
