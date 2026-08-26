@@ -181,6 +181,28 @@ function decideGhost( game, g ) {
       }
     }
     g.dir = best;
+  } else if ( g.kind === 'clyde' ) {
+    const px = Math.round( p.x );
+    const py = Math.round( p.y );
+    const dist = Math.abs( g.x - px ) + Math.abs( g.y - py );
+    if ( dist > 8 ) {
+      // Perseguir: mismo targeting que Blinky.
+      let best = choices[ 0 ];
+      let bestDist = Infinity;
+      for ( const dir of choices ) {
+        const dd = DIRS[ dir ];
+        const nx = g.x + dd.x;
+        const ny = g.y + dd.y;
+        const d = Math.abs( nx - px ) + Math.abs( ny - py );
+        if ( d < bestDist ) {
+          bestDist = d;
+          best = dir;
+        }
+      }
+      g.dir = best;
+    } else {
+      g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
+    }
   } else {
     g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
   }
