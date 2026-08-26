@@ -247,6 +247,18 @@ function collides( a, b ) {
 }
 
 function update( game ) {
+  // Release escalonado de fantasmas del pen.
+  if ( game.ghostsReleased < 4 ) {
+    game.ghostReleaseTimer++;
+    const threshold = game.ghostsReleased === 0
+      ? GHOST_RELEASE_FIRST
+      : GHOST_RELEASE_INTERVAL;
+    if ( game.ghostReleaseTimer >= threshold ) {
+      game.ghostsReleased++;
+      game.ghostReleaseTimer = 0;
+    }
+  }
+
   movePacman( game );
   game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
 
