@@ -212,7 +212,7 @@ function decideGhost( game, g ) {
   }
 }
 
-function moveGhost( game, g ) {
+function moveGhost( game, g, idx ) {
   const grid = game.grid;
   const width = grid[ 0 ].length;
 
@@ -221,6 +221,13 @@ function moveGhost( game, g ) {
     g.y = Math.round( g.y );
     decideGhost( game, g );
     if ( !canMove( grid, g.x, g.y, g.dir, 'ghost' ) ) return;
+    // Fantasmas no liberados no pueden cruzar la puerta del pen.
+    if ( idx >= game.ghostsReleased ) {
+      const d = DIRS[ g.dir ];
+      const nx = g.x + d.x;
+      const ny = g.y + d.y;
+      if ( ny === 12 && ( nx === 13 || nx === 14 ) ) return;
+    }
   }
 
   const d = DIRS[ g.dir ];
@@ -260,7 +267,7 @@ function update( game ) {
   }
 
   movePacman( game );
-  game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
+  game.ghosts.forEach( ( g, i ) => moveGhost( game, g, i ) );
 
   for ( const g of game.ghosts ) {
     if ( collides( game.pacman, g ) ) {
