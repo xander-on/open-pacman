@@ -323,10 +323,17 @@ function resetPositions( game ) {
   p.nextDir = null;
   game.ghostsReleased = 0;
   game.ghostReleaseTimer = 0;
+  game.frightenedTimer = 0;
+  game.frightenedActive = false;
+  game.eatMultiplier = 0;
+  game.ghostEatFlyout = null;
   game.ghosts.forEach( ( g, i ) => {
     g.x = GHOST_STARTS[ i ].x;
     g.y = GHOST_STARTS[ i ].y;
     g.dir = 'up';
+    g.speed = GHOST_SPEED;
+    g.frightened = false;
+    g.eaten = false;
   } );
 }
 
