@@ -347,6 +347,20 @@ function update( game ) {
     }
   }
 
+  // Decrementar frightenedTimer y terminar el modo frightened.
+  if ( game.frightenedActive ) {
+    game.frightenedTimer--;
+    if ( game.frightenedTimer <= 0 ) {
+      game.frightenedActive = false;
+      game.eatMultiplier = 0;
+      for ( const g of game.ghosts ) {
+        if ( !g.eaten ) {
+          g.frightened = false;
+        }
+      }
+    }
+  }
+
   movePacman( game );
   game.ghosts.forEach( ( g, i ) => moveGhost( game, g, i ) );
 
