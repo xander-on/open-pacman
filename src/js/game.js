@@ -12,6 +12,8 @@ const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
 const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
 const GHOST_SPEED = 0.1;    // 1/10 celda/frame
+const GHOST_RELEASE_FIRST = 30;    // ~0.5s para el primer fantasma
+const GHOST_RELEASE_INTERVAL = 72; // ~1.2s entre cada fantasma
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
@@ -28,6 +30,8 @@ function createGame() {
     score: 0,
     lives: 3,
     dotsRemaining: dots,
+    ghostsReleased: 0,
+    ghostReleaseTimer: 0,
     grid,
     pacman: {
       x: PACMAN_START.x,
