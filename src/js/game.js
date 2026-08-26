@@ -118,6 +118,23 @@ function movePacman( game ) {
       game.score += 10;
       game.dotsRemaining--;
     }
+    // Comer power pellet.
+    if ( grid[ p.y ][ p.x ] === 4 ) {
+      grid[ p.y ][ p.x ] = 0;
+      game.score += 50;
+      game.powerPelletsRemaining--;
+      game.frightenedActive = true;
+      game.frightenedTimer = FRIGHTENED_DURATION;
+      game.eatMultiplier = 0;
+      // Activar frightened en todos los fantasmas activos e invertir direccion.
+      for ( let i = 0; i < game.ghostsReleased; i++ ) {
+        const g = game.ghosts[ i ];
+        if ( !g.eaten ) {
+          g.frightened = true;
+          g.dir = OPPOSITE[ g.dir ];
+        }
+      }
+    }
     // Si no puede seguir, se detiene en la celda.
     if ( !canMove( grid, p.x, p.y, p.dir, 'pacman' ) ) return;
   }
