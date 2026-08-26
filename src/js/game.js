@@ -319,13 +319,23 @@ function update( game ) {
 
   for ( const [ i, g ] of game.ghosts.entries() ) {
     if ( i < game.ghostsReleased && collides( game.pacman, g ) ) {
-      game.lives--;
-      if ( game.lives <= 0 ) {
-        game.state = 'lost';
-        return;
+      if ( g.frightened ) {
+        // Pac-Man come al fantasma frightened.
+        g.frightened = false;
+        g.eaten = true;
+        game.score += GHOST_EAT_SCORES[ game.eatMultiplier ] || GHOST_EAT_SCORES[ GHOST_EAT_SCORES.length - 1 ];
+        game.eatMultiplier++;
+        // Posicion del flyout de puntos.
+        game.ghostEatFlyout = { x: g.x, y: g.y, score: GHOST_EAT_SCORES[ game.eatMultiplier - 1 ], timer: 60 };
+      } else if ( !g.eaten ) {
+        game.lives--;
+        if ( game.lives <= 0 ) {
+          game.state = 'lost';
+          return;
+        }
+        resetPositions( game );
+        break;
       }
-      resetPositions( game );
-      break;
     }
   }
 
