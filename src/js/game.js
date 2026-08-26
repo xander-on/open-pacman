@@ -161,6 +161,26 @@ function decideGhost( game, g ) {
     return;
   }
 
+  // Fantasmas eaten (ojos) van directo a la puerta del pen.
+  if ( g.eaten ) {
+    const tx = 13;
+    const ty = 12;
+    let best = choices[ 0 ];
+    let bestDist = Infinity;
+    for ( const dir of choices ) {
+      const d = DIRS[ dir ];
+      const nx = g.x + d.x;
+      const ny = g.y + d.y;
+      const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
+      if ( dist < bestDist ) {
+        bestDist = dist;
+        best = dir;
+      }
+    }
+    g.dir = best;
+    return;
+  }
+
   if ( g.kind === 'blinky' ) {
     const px = Math.round( p.x );
     const py = Math.round( p.y );
@@ -265,6 +285,19 @@ function moveGhost( game, g, idx ) {
   if ( aligned( g.x ) && aligned( g.y ) ) {
     g.x = Math.round( g.x );
     g.y = Math.round( g.y );
+
+    // Ojos llegaron a la puerta del pen: respawn.
+    if ( g.eaten && g.y === 12 && ( g.x === 13 || g.x === 14 ) ) {
+      const spawn = GHOST_STARTS[ idx ];
+      g.x = spawn.x;
+      g.y = spawn.y;
+      g.eaten = false;
+      g.frightened = false;
+      g.dir = 'up';
+      g.speed = GHOST_SPEED;
+      return;
+    }
+
     decideGhost( game, g );
     if ( !canMove( grid, g.x, g.y, g.dir, 'ghost' ) ) return;
     // Fantasmas no liberados no pueden cruzar la puerta del pen.
