@@ -1,6 +1,6 @@
 # SPEC 03 — Power pellets y modo frightened
 
-> **Status:** Draft
+> **Status:** Aprovado
 > **Depends on:** SPEC 01, SPEC 02
 > **Date:** 2026-08-26
 > **Objective:** Agregar 4 power pellets al laberinto que, al ser comidas, activan el modo frightened (~7s) donde Pac-Man puede comer fantasmas por puntos crecientes y los ojos de los fantasmas comidos regresan al pen.
