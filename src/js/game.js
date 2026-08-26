@@ -136,6 +136,27 @@ function decideGhost( game, g ) {
       }
     }
     g.dir = best;
+  } else if ( g.kind === 'pinky' ) {
+    const px = Math.round( p.x );
+    const py = Math.round( p.y );
+    const d = DIRS[ p.dir ];
+    let tx = px + d.x * 4;
+    let ty = py + d.y * 4;
+    // Bug classico: cuando Pac-Man mira arriba, tambien se desplaza -4 en x.
+    if ( p.dir === 'up' ) tx -= 4;
+    let best = choices[ 0 ];
+    let bestDist = Infinity;
+    for ( const dir of choices ) {
+      const dd = DIRS[ dir ];
+      const nx = g.x + dd.x;
+      const ny = g.y + dd.y;
+      const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
+      if ( dist < bestDist ) {
+        bestDist = dist;
+        best = dir;
+      }
+    }
+    g.dir = best;
   } else {
     g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
   }
