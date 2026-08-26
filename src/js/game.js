@@ -14,6 +14,10 @@ const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
 const GHOST_SPEED = 0.1;    // 1/10 celda/frame
 const GHOST_RELEASE_FIRST = 30;    // ~0.5s para el primer fantasma
 const GHOST_RELEASE_INTERVAL = 72; // ~1.2s entre cada fantasma
+const FRIGHTENED_DURATION = 420;   // ~7s a 60fps
+const FRIGHTENED_SPEED = 0.08;     // velocidad reducida de fantasmas frightened
+const FRIGHTENED_RESTORE_SPEED = 0.15; // velocidad de ojos regresando al pen
+const GHOST_EAT_SCORES = [ 200, 400, 800, 1600 ];
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
@@ -23,15 +27,23 @@ function createGame() {
   grid[ PACMAN_START.y ][ PACMAN_START.x ] = 0;
 
   let dots = 0;
-  for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
+  let powerPellets = 0;
+  for ( const row of grid ) for ( const v of row ) {
+    if ( v === 2 ) dots++;
+    if ( v === 4 ) powerPellets++;
+  }
 
   return {
     state: 'start',
     score: 0,
     lives: 3,
     dotsRemaining: dots,
+    powerPelletsRemaining: powerPellets,
     ghostsReleased: 0,
     ghostReleaseTimer: 0,
+    frightenedTimer: 0,
+    frightenedActive: false,
+    eatMultiplier: 0,
     grid,
     pacman: {
       x: PACMAN_START.x,
@@ -46,6 +58,8 @@ function createGame() {
       dir: 'up',
       speed: GHOST_SPEED,
       kind: g.kind,
+      frightened: false,
+      eaten: false,
     } ) ),
   };
 }
@@ -104,6 +118,23 @@ function movePacman( game ) {
       game.score += 10;
       game.dotsRemaining--;
     }
+    // Comer power pellet.
+    if ( grid[ p.y ][ p.x ] === 4 ) {
+      grid[ p.y ][ p.x ] = 0;
+      game.score += 50;
+      game.powerPelletsRemaining--;
+      game.frightenedActive = true;
+      game.frightenedTimer = FRIGHTENED_DURATION;
+      game.eatMultiplier = 0;
+      // Activar frightened en todos los fantasmas activos e invertir direccion.
+      for ( let i = 0; i < game.ghostsReleased; i++ ) {
+        const g = game.ghosts[ i ];
+        if ( !g.eaten ) {
+          g.frightened = true;
+          g.dir = OPPOSITE[ g.dir ];
+        }
+      }
+    }
     // Si no puede seguir, se detiene en la celda.
     if ( !canMove( grid, p.x, p.y, p.dir, 'pacman' ) ) return;
   }
@@ -123,6 +154,32 @@ function decideGhost( game, g ) {
   );
   // Sin salida (callejon): permitir el giro de 180.
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
+
+  // Fantasmas frightened eligen direccion aleatoria.
+  if ( g.frightened ) {
+    g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
+    return;
+  }
+
+  // Fantasmas eaten (ojos) van directo a la puerta del pen.
+  if ( g.eaten ) {
+    const tx = 13;
+    const ty = 12;
+    let best = choices[ 0 ];
+    let bestDist = Infinity;
+    for ( const dir of choices ) {
+      const d = DIRS[ dir ];
+      const nx = g.x + d.x;
+      const ny = g.y + d.y;
+      const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
+      if ( dist < bestDist ) {
+        bestDist = dist;
+        best = dir;
+      }
+    }
+    g.dir = best;
+    return;
+  }
 
   if ( g.kind === 'blinky' ) {
     const px = Math.round( p.x );
@@ -216,9 +273,31 @@ function moveGhost( game, g, idx ) {
   const grid = game.grid;
   const width = grid[ 0 ].length;
 
+  // Seleccionar velocidad segun estado del fantasma.
+  if ( g.eaten ) {
+    g.speed = FRIGHTENED_RESTORE_SPEED;
+  } else if ( g.frightened ) {
+    g.speed = FRIGHTENED_SPEED;
+  } else {
+    g.speed = GHOST_SPEED;
+  }
+
   if ( aligned( g.x ) && aligned( g.y ) ) {
     g.x = Math.round( g.x );
     g.y = Math.round( g.y );
+
+    // Ojos llegaron a la puerta del pen: respawn.
+    if ( g.eaten && g.y === 12 && ( g.x === 13 || g.x === 14 ) ) {
+      const spawn = GHOST_STARTS[ idx ];
+      g.x = spawn.x;
+      g.y = spawn.y;
+      g.eaten = false;
+      g.frightened = false;
+      g.dir = 'up';
+      g.speed = GHOST_SPEED;
+      return;
+    }
+
     decideGhost( game, g );
     if ( !canMove( grid, g.x, g.y, g.dir, 'ghost' ) ) return;
     // Fantasmas no liberados no pueden cruzar la puerta del pen.
@@ -244,10 +323,17 @@ function resetPositions( game ) {
   p.nextDir = null;
   game.ghostsReleased = 0;
   game.ghostReleaseTimer = 0;
+  game.frightenedTimer = 0;
+  game.frightenedActive = false;
+  game.eatMultiplier = 0;
+  game.ghostEatFlyout = null;
   game.ghosts.forEach( ( g, i ) => {
     g.x = GHOST_STARTS[ i ].x;
     g.y = GHOST_STARTS[ i ].y;
     g.dir = 'up';
+    g.speed = GHOST_SPEED;
+    g.frightened = false;
+    g.eaten = false;
   } );
 }
 
@@ -268,19 +354,48 @@ function update( game ) {
     }
   }
 
+  // Decrementar frightenedTimer y terminar el modo frightened.
+  if ( game.frightenedActive ) {
+    game.frightenedTimer--;
+    if ( game.frightenedTimer <= 0 ) {
+      game.frightenedActive = false;
+      game.eatMultiplier = 0;
+      for ( const g of game.ghosts ) {
+        if ( !g.eaten ) {
+          g.frightened = false;
+        }
+      }
+    }
+  }
+
   movePacman( game );
   game.ghosts.forEach( ( g, i ) => moveGhost( game, g, i ) );
 
   for ( const [ i, g ] of game.ghosts.entries() ) {
     if ( i < game.ghostsReleased && collides( game.pacman, g ) ) {
-      game.lives--;
-      if ( game.lives <= 0 ) {
-        game.state = 'lost';
-        return;
+      if ( g.frightened ) {
+        // Pac-Man come al fantasma frightened.
+        g.frightened = false;
+        g.eaten = true;
+        game.score += GHOST_EAT_SCORES[ game.eatMultiplier ] || GHOST_EAT_SCORES[ GHOST_EAT_SCORES.length - 1 ];
+        game.eatMultiplier++;
+        // Posicion del flyout de puntos.
+        game.ghostEatFlyout = { x: g.x, y: g.y, score: GHOST_EAT_SCORES[ game.eatMultiplier - 1 ], timer: 60 };
+      } else if ( !g.eaten ) {
+        game.lives--;
+        if ( game.lives <= 0 ) {
+          game.state = 'lost';
+          return;
+        }
+        resetPositions( game );
+        break;
       }
-      resetPositions( game );
-      break;
     }
+  }
+
+  // Decrementar timer del flyout de puntos.
+  if ( game.ghostEatFlyout && game.ghostEatFlyout.timer > 0 ) {
+    game.ghostEatFlyout.timer--;
   }
 
   if ( game.dotsRemaining <= 0 ) game.state = 'won';
